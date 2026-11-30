@@ -1,6 +1,6 @@
 function tests = test_factorization
-% Factorization and solve. FACTORIZE_PEELING_APPROXIMATION and
-% SOLVE_PEELING_APPROXIMATION solve systems with the approximation H, in the
+% Factorization and solve. FACTORIZE_HODLR and
+% SOLVE_HODLR solve systems with the approximation H, in the
 % symmetric and in the general format, to the accuracy of a dense solve
 % with the materialized H.
     tests = functiontests(localfunctions);
@@ -24,10 +24,10 @@ function testSymmetricSolveAgreesWithDenseSolve(testCase)
     rng(3,'twister');
     H = adaptive_peeling(@(X)A*X,1e-6,N,8);
     testCase.assertGreaterThan(H.L_used,2);
-    F = factorize_peeling_approximation(H);
+    F = factorize_HODLR(H);
     M = materialize_peeling_approximation(H);
     B = randn(N,5);
-    X = solve_peeling_approximation(F,B);
+    X = solve_HODLR(F,B);
     testCase.verifyLessThan(norm(M*X-B,'fro')/norm(B,'fro'),1e-12);
     testCase.verifyLessThan(norm(X-M\B,'fro')/norm(X,'fro'),1e-11);
     % The solution of the original system is accurate to about the
@@ -45,11 +45,11 @@ function testGeneralSolveAgreesWithDenseSolve(testCase)
     rng(4,'twister');
     H = adaptive_peeling_general(@(X)A*X,@(X)A'*X,1e-6,N,8);
     testCase.assertGreaterThan(H.L_used,2);
-    F = factorize_peeling_approximation(H);
+    F = factorize_HODLR(H);
     M = materialize_peeling_approximation_general(H);
     testCase.assertGreaterThan(norm(M-M','fro'),1e-2*norm(M,'fro'));
     B = randn(N,4);
-    X = solve_peeling_approximation(F,B);
+    X = solve_HODLR(F,B);
     testCase.verifyLessThan(norm(M*X-B,'fro')/norm(B,'fro'),1e-12);
     testCase.verifyLessThan(norm(A*X-B,'fro')/norm(B,'fro'),1e-4);
     testCase.verifyEqual(F.source_format,'peeling_hodlr_general');
@@ -63,13 +63,13 @@ function testSolveAfterRecompression(testCase)
     X = randn(N,20);
     Hr = recompress_peeling(H,X,A*X,1e-4);
     testCase.assertLessThan(sum([Hr.levels.rank]),sum([H.levels.rank]));
-    F = factorize_peeling_approximation(Hr);
+    F = factorize_HODLR(Hr);
     M = materialize_peeling_approximation(Hr);
     B = randn(N,3);
-    testCase.verifyLessThan(norm(M*solve_peeling_approximation(F,B)-B,'fro')/norm(B,'fro'),1e-12);
+    testCase.verifyLessThan(norm(M*solve_HODLR(F,B)-B,'fro')/norm(B,'fro'),1e-12);
     % Lower ranks give a smaller factorization.
     testCase.verifyLessThan(F.storage.entries, ...
-        factorize_peeling_approximation(H).storage.entries);
+        factorize_HODLR(H).storage.entries);
 end
 
 function testFixedRankApproximationCanBeFactorized(testCase)
@@ -77,10 +77,10 @@ function testFixedRankApproximationCanBeFactorized(testCase)
     A = symmetric_matrix(N);
     rng(6,'twister');
     H = fixed_rank_peeling(@(X)A*X,[6 6 6],N);
-    F = factorize_peeling_approximation(H);
+    F = factorize_HODLR(H);
     M = materialize_peeling_approximation(H);
     B = randn(N,2);
-    testCase.verifyLessThan(norm(M*solve_peeling_approximation(F,B)-B,'fro')/norm(B,'fro'),1e-12);
+    testCase.verifyLessThan(norm(M*solve_HODLR(F,B)-B,'fro')/norm(B,'fro'),1e-12);
 end
 
 function testOneDenseLeafIsADenseSolve(testCase)
@@ -91,10 +91,10 @@ function testOneDenseLeafIsADenseSolve(testCase)
     H = struct('format','peeling_hodlr','N',N, ...
         'levels',struct('size',{},'nb',{},'fullQ',{},'fullHQ',{},'rank',{}), ...
         'diagonal_blocks',{{A}},'leaf_size',N,'L_used',0);
-    F = factorize_peeling_approximation(H);
+    F = factorize_HODLR(H);
     testCase.verifyTrue(F.root.is_leaf);
     B = randn(N,3);
-    testCase.verifyEqual(solve_peeling_approximation(F,B),A\B,'RelTol',1e-12);
+    testCase.verifyEqual(solve_HODLR(F,B),A\B,'RelTol',1e-12);
     testCase.verifyEqual(F.storage.entries,N^2);
 end
 
@@ -108,10 +108,10 @@ function testLevelOfRankZero(testCase)
     H.levels(2).fullQ = zeros(N,0);
     H.levels(2).fullHQ = zeros(N,0);
     H.levels(2).rank = 0;
-    F = factorize_peeling_approximation(H);
+    F = factorize_HODLR(H);
     M = materialize_peeling_approximation(H);
     B = randn(N,2);
-    testCase.verifyLessThan(norm(M*solve_peeling_approximation(F,B)-B,'fro')/norm(B,'fro'),1e-12);
+    testCase.verifyLessThan(norm(M*solve_HODLR(F,B)-B,'fro')/norm(B,'fro'),1e-12);
 end
 
 function testSeveralRightHandSidesAndSparseInput(testCase)
@@ -119,17 +119,17 @@ function testSeveralRightHandSidesAndSparseInput(testCase)
     A = symmetric_matrix(N);
     rng(9,'twister');
     H = adaptive_peeling(@(X)A*X,1e-6,N,8);
-    F = factorize_peeling_approximation(H);
+    F = factorize_HODLR(H);
     B = randn(N,6);
-    X = solve_peeling_approximation(F,B);
+    X = solve_HODLR(F,B);
     for k = 1:size(B,2)
-        testCase.verifyEqual(solve_peeling_approximation(F,B(:,k)),X(:,k),'RelTol',1e-12);
+        testCase.verifyEqual(solve_HODLR(F,B(:,k)),X(:,k),'RelTol',1e-12);
     end
-    testCase.verifyEqual(size(solve_peeling_approximation(F,zeros(N,0))),[N 0]);
+    testCase.verifyEqual(size(solve_HODLR(F,zeros(N,0))),[N 0]);
     S = speye(N); S = S(:,1:3);
-    Xs = solve_peeling_approximation(F,S);
+    Xs = solve_HODLR(F,S);
     testCase.verifyFalse(issparse(Xs));
-    testCase.verifyEqual(Xs,solve_peeling_approximation(F,full(S)));
+    testCase.verifyEqual(Xs,solve_HODLR(F,full(S)));
 end
 
 function testPreconditionerReducesIterations(testCase)
@@ -149,10 +149,10 @@ function testPreconditionerReducesIterations(testCase)
     % The approximation is loose: its error is not far below the tolerance.
     M = materialize_peeling_approximation(H);
     testCase.assertGreaterThan(norm(A-M,'fro')/norm(A,'fro'),tol/20);
-    F = factorize_peeling_approximation(H);
+    F = factorize_HODLR(H);
     b = randn(N,1);
     [~,flag0,~,iterations0] = pcg(A,b,1e-10,N);
-    [x,flag1,~,iterations1] = pcg(A,b,1e-10,N,@(r)solve_peeling_approximation(F,r));
+    [x,flag1,~,iterations1] = pcg(A,b,1e-10,N,@(r)solve_HODLR(F,r));
     testCase.verifyEqual([flag0 flag1],[0 0]);
     testCase.verifyLessThan(iterations1,iterations0/3);
     testCase.verifyLessThan(norm(A*x-b)/norm(b),1e-9);
@@ -164,8 +164,8 @@ function testFactorizationDoesNotUseRandomNumbers(testCase)
     rng(11,'twister');
     H = adaptive_peeling(@(X)A*X,1e-4,N,4);
     state = rng;
-    F = factorize_peeling_approximation(H);
-    solve_peeling_approximation(F,ones(N,1));
+    F = factorize_HODLR(H);
+    solve_HODLR(F,ones(N,1));
     testCase.verifyEqual(rng,state);
 end
 
@@ -177,8 +177,8 @@ function testSingularBlockGivesWarning(testCase)
         'diagonal_blocks',{{eye(N/2),zeros(N/2)}},'leaf_size',N/2,'L_used',1);
     warning_state = warning('off','MATLAB:singularMatrix');
     restore = onCleanup(@()warning(warning_state));
-    F = testCase.verifyWarning(@()factorize_peeling_approximation(H), ...
-        'factorize_peeling_approximation:illConditioned');
+    F = testCase.verifyWarning(@()factorize_HODLR(H), ...
+        'factorize_HODLR:illConditioned');
     testCase.verifyEqual(F.rcond_min,0);
 end
 
@@ -187,18 +187,18 @@ function testInputChecks(testCase)
     A = symmetric_matrix(N);
     rng(12,'twister');
     H = adaptive_peeling(@(X)A*X,1e-4,N,4);
-    F = factorize_peeling_approximation(H);
-    testCase.verifyError(@()factorize_peeling_approximation(A), ...
-        'factorize_peeling_approximation:representation');
-    testCase.verifyError(@()factorize_peeling_approximation(F), ...
-        'factorize_peeling_approximation:representation');
+    F = factorize_HODLR(H);
+    testCase.verifyError(@()factorize_HODLR(A), ...
+        'factorize_HODLR:representation');
+    testCase.verifyError(@()factorize_HODLR(F), ...
+        'factorize_HODLR:representation');
     broken = H; broken.diagonal_blocks(end) = [];
-    testCase.verifyError(@()factorize_peeling_approximation(broken), ...
-        'factorize_peeling_approximation:representation');
-    testCase.verifyError(@()solve_peeling_approximation(H,ones(N,1)), ...
-        'solve_peeling_approximation:representation');
-    testCase.verifyError(@()solve_peeling_approximation(F,ones(N+1,1)), ...
-        'solve_peeling_approximation:dimension');
+    testCase.verifyError(@()factorize_HODLR(broken), ...
+        'factorize_HODLR:representation');
+    testCase.verifyError(@()solve_HODLR(H,ones(N,1)), ...
+        'solve_HODLR:representation');
+    testCase.verifyError(@()solve_HODLR(F,ones(N+1,1)), ...
+        'solve_HODLR:dimension');
 end
 
 function A = symmetric_matrix(N)

@@ -134,7 +134,7 @@ All functions are in `methods/`. Each has a full description in its header
 | `recompress_peeling`, `recompress_peeling_general` | reduce the ranks after the construction |
 | `apply_peeling_approximation`, `apply_peeling_approximation_general` | apply the approximation (or its transpose) to vectors |
 | `peeling_storage` | count the stored entries |
-| `factorize_peeling_approximation`, `solve_peeling_approximation` | factorize the approximation and solve linear systems with it |
+| `factorize_HODLR`, `solve_HODLR` | factorize the approximation and solve linear systems with it |
 | `materialize_peeling_approximation`, `..._general` | dense matrix of the approximation, for checks on small problems |
 | `fixed_rank_peeling` | peeling with prescribed ranks and no tests (baseline of the paper) |
 | `adaptive_randqb` | adaptive low-rank approximation of a whole matrix (comparison in the paper) |
@@ -241,8 +241,8 @@ general format.
 ### Solving linear systems
 
 ```matlab
-F = factorize_peeling_approximation(H);       % symmetric or general format
-x = solve_peeling_approximation(F, rhs);      % solves H*x = rhs
+F = factorize_HODLR(H);                       % symmetric or general format
+x = solve_HODLR(F, rhs);                      % solves H*x = rhs
 ```
 
 The factorization uses the stored factors and leaves only, and no matvec. It
@@ -258,10 +258,9 @@ the code; the paper does not use it.
   condition number of the matrix. Check it with one matvec:
   `norm(matvec(x)-rhs)/norm(rhs)`.
 - **Preconditioner.** An approximation at a loose tolerance has low ranks and
-  is often a good preconditioner. Pass `@(r) solve_peeling_approximation(F, r)`
-  to `pcg` or `gmres`. In `examples/example_solve.m`, an approximation at
-  tolerance `1e-2` lowers the number of conjugate gradient iterations from 92
-  to 7.
+  is often a good preconditioner. Pass `@(r) solve_HODLR(F, r)` to `pcg` or
+  `gmres`. In `examples/example_solve.m`, an approximation at tolerance
+  `1e-2` lowers the number of conjugate gradient iterations from 92 to 7.
 - **Limits.** The factorization does not pivot between blocks. It needs every
   diagonal block of `H`, at every level, to be nonsingular, and it loses
   accuracy when one of them is ill-conditioned. When `H` is symmetric positive

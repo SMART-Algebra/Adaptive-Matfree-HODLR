@@ -1,10 +1,10 @@
-function F = factorize_peeling_approximation(H)
-%FACTORIZE_PEELING_APPROXIMATION Factorize a peeling approximation for direct solves.
-%   F = FACTORIZE_PEELING_APPROXIMATION(H) factorizes the HODLR
-%   approximation H, so that X = SOLVE_PEELING_APPROXIMATION(F, B) solves
-%   H*X = B. H is the structure returned by ADAPTIVE_PEELING,
-%   RECOMPRESS_PEELING, or FIXED_RANK_PEELING (symmetric format), or by
-%   ADAPTIVE_PEELING_GENERAL or RECOMPRESS_PEELING_GENERAL (general format).
+function F = factorize_HODLR(H)
+%FACTORIZE_HODLR Factorize an HODLR approximation for direct solves.
+%   F = FACTORIZE_HODLR(H) factorizes the HODLR approximation H, so that
+%   X = SOLVE_HODLR(F, B) solves H*X = B. H is the structure returned by
+%   ADAPTIVE_PEELING, RECOMPRESS_PEELING, or FIXED_RANK_PEELING (symmetric
+%   format), or by ADAPTIVE_PEELING_GENERAL or RECOMPRESS_PEELING_GENERAL
+%   (general format).
 %   The original operator is not needed: the factorization uses the stored
 %   factors and leaves only.
 %
@@ -55,17 +55,17 @@ function F = factorize_peeling_approximation(H)
 %       storage       entries: numbers stored in F; megabytes: 8 bytes per
 %                     entry, with 1 MB = 10^6 bytes
 %
-%   See also SOLVE_PEELING_APPROXIMATION, ADAPTIVE_PEELING, RECOMPRESS_PEELING.
+%   See also SOLVE_HODLR, ADAPTIVE_PEELING, RECOMPRESS_PEELING.
     if ~isstruct(H) || ~isscalar(H) || ~isfield(H,'format') || ...
             ~any(strcmp(H.format,{'peeling_hodlr','peeling_hodlr_general'}))
-        error('factorize_peeling_approximation:representation', ...
+        error('factorize_HODLR:representation', ...
             ['Expected the structure returned by adaptive_peeling or ' ...
              'adaptive_peeling_general.']);
     end
     general = strcmp(H.format,'peeling_hodlr_general');
     depth = numel(H.levels);
     if numel(H.diagonal_blocks) ~= 2^depth
-        error('factorize_peeling_approximation:representation', ...
+        error('factorize_HODLR:representation', ...
             'Expected %d leaves for %d levels, found %d.', ...
             2^depth,depth,numel(H.diagonal_blocks));
     end
@@ -76,7 +76,7 @@ function F = factorize_peeling_approximation(H)
         'source_format',H.format,'root',root,'rcond_min',rcond_min, ...
         'storage',struct('entries',entries,'megabytes',8*entries/1e6));
     if ~(rcond_min >= eps)
-        warning('factorize_peeling_approximation:illConditioned', ...
+        warning('factorize_HODLR:illConditioned', ...
             ['A diagonal block of the approximation is singular to working ' ...
              'precision (reciprocal condition estimate %.1e). Solves with ' ...
              'this factorization may be inaccurate.'],rcond_min);

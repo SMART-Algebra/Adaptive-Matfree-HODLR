@@ -34,8 +34,8 @@ b   = 16;                                     % block size
 [H,info] = adaptive_peeling(matvec,tol,n,b);
 X  = randn(n,20);                             % new random vectors, 20 more matvecs
 Hr = recompress_peeling(H,X,matvec(X),tol);
-F  = factorize_peeling_approximation(Hr);     % uses the stored factors only
-x  = solve_peeling_approximation(F,rhs);      % solves Hr*x = rhs
+F  = factorize_HODLR(Hr);                     % uses the stored factors only
+x  = solve_HODLR(F,rhs);                      % solves Hr*x = rhs
 direct_residual = norm(matvec(x)-rhs)/norm(rhs);   % residual with the matrix A
 direct_error    = norm(x-x_true)/norm(x_true);
 
@@ -44,10 +44,10 @@ tol_loose = 1e-2;
 [H_loose,info_loose] = adaptive_peeling(matvec,tol_loose,n,b);
 X  = randn(n,20);
 Hr_loose = recompress_peeling(H_loose,X,matvec(X),tol_loose);
-F_loose  = factorize_peeling_approximation(Hr_loose);
+F_loose  = factorize_HODLR(Hr_loose);
 cg_tol = 1e-12;
 [x_pcg,flag_pcg,~,iterations_pcg] = pcg(matvec,rhs,cg_tol,200, ...
-    @(r) solve_peeling_approximation(F_loose,r));
+    @(r) solve_HODLR(F_loose,r));
 [x_cg,flag_cg,~,iterations_cg] = pcg(matvec,rhs,cg_tol,200);   % no preconditioner
 pcg_residual = norm(matvec(x_pcg)-rhs)/norm(rhs);
 

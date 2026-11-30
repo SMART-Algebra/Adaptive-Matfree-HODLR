@@ -2,7 +2,7 @@ function X = solve_hodlr_node(node, B)
 %SOLVE_HODLR_NODE Solve with one node of a factorized HODLR approximation.
 %   X = SOLVE_HODLR_NODE(node, B) solves the system whose matrix is the
 %   diagonal block of the approximation that belongs to `node`, a node of
-%   the structure built by FACTORIZE_PEELING_APPROXIMATION. A leaf uses its
+%   the structure built by FACTORIZE_HODLR. A leaf uses its
 %   LU factors. Another node solves with its two children and corrects the
 %   result with the Sherman-Morrison-Woodbury formula.
     if node.is_leaf
