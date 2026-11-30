@@ -1,0 +1,15 @@
+# MATLAB autosave and temporary files
+*.asv
+*.m~
+*.mat
+
+# macOS metadata
+.DS_Store
+
+# Generated results and figures
+paper/output/
+results/
+figures/
+*.fig
+*.eps
+*.png
