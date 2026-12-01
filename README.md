@@ -3,7 +3,8 @@
 MATLAB code for the paper
 
 > H. Bhatt, A. Alexanderian, and C. Chen,
-> *Adaptive Matrix-Free HODLR Approximation with Global Error Control*.
+> *Adaptive Matrix-Free HODLR Approximation with Global Error Control*,
+> [arXiv:2611.40382](https://arxiv.org/abs/2611.40382), 2026.
 
 The code builds a hierarchically off-diagonal low-rank (HODLR) approximation
 of a matrix that is available only through matrix-vector products (matvecs).
@@ -333,8 +334,8 @@ scripts.
 
 ## Citation
 
-If you use this code, please cite the paper; see [CITATION.bib](CITATION.bib).
-The arXiv number will be added there when the preprint is posted.
+If you use this code, please cite the paper,
+[arXiv:2611.40382](https://arxiv.org/abs/2611.40382); see [CITATION.bib](CITATION.bib).
 
 ## License
 
